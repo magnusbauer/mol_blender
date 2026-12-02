@@ -145,7 +145,9 @@ def angles(config):
 
 def required_names(style):
     output = style.get('output', {})
-    names = ['render.png']
+    fmt = str(output.get('format', 'PNG')).upper()
+    primary = {'SVG': 'render.svg', 'SVGZ': 'render.svgz'}.get(fmt, 'render.png')
+    names = [primary]
     if output.get('save_blend'):
         names.append('render.blend')
     cfg = output.get('animation')

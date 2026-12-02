@@ -55,7 +55,11 @@ def render_payload(payload, *, output, options=None, blender='', runtime_paths=N
         encoder()  # Fail before allocating a Blender process.
     names = required_names(resolved['style_doc'])
     settings = runtime_settings(blender=blender, runtime_paths=runtime_paths, ccd=ccd, runtime_wheels=runtime_wheels)
-    output = Path(output).expanduser().resolve().with_suffix('.png')
+    from .vector_export import vector_suffix
+    requested = Path(output).expanduser().resolve()
+    suffix = vector_suffix(resolved['style_doc'])
+    gzip_publish = suffix == '.svg' and str(requested).lower().endswith('.svgz')
+    output = requested.with_suffix('.svgz' if gzip_publish else suffix)
     artifacts = folder(output)
     published = {name: destination(output, name) for name in names if beside_png(name)}
     if artifacts.exists() or any(path.exists() for path in published.values()):
@@ -77,14 +81,24 @@ def render_payload(payload, *, output, options=None, blender='', runtime_paths=N
     for name in names:
         if not (artifacts / name).is_file():
             raise RuntimeError('Render artifact missing: ' + name)
+    svg_primary = suffix == '.svg'
     for name in names:
         if name in published:
-            shutil.copyfile(artifacts / name, published[name])
-    outputs = {'render.png': str(output), 'manifest.json': str(artifacts / 'manifest.json'),
+            if svg_primary and name == names[0]:
+                # Lossless markup compression at publish time only: the internal
+                # artifact keeps the writer's original bytes.
+                import gzip as _gzip
+                from .svg_compress import compress_svg_data
+                data = compress_svg_data((artifacts / name).read_text(), tolerance=0).encode('utf-8')
+                output.write_bytes(_gzip.compress(data, compresslevel=9) if gzip_publish else data)
+            else:
+                shutil.copyfile(artifacts / name, published[name])
+    primary = names[0] if names else 'render.png'
+    outputs = {primary: str(output), 'manifest.json': str(artifacts / 'manifest.json'),
                'style.json': str(artifacts / 'resolved-style.json')}
     for name in names:
         if name in published:
-            outputs[name] = str(published[name])
+            outputs[name] = str(output) if gzip_publish and name == names[0] else str(published[name])
     if (artifacts / 'render.blend').is_file():
         outputs['render.blend'] = str(artifacts / 'render.blend')
     result = {'status': 'completed', 'outputs': outputs, 'artifacts': str(artifacts),

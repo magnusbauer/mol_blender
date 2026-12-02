@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-_BESIDE_PNG = {'render.png': '.png', 'render.mp4': '.mp4', 'render.gif': '.gif',
+_BESIDE_PNG = {'render.png': '.png', 'render.svg': '.svg', 'render.svgz': '.svgz',
+               'render.mp4': '.mp4', 'render.gif': '.gif',
                'frames.zip': '.frames.zip'}
 _IN_FOLDER = ('render.blend', 'manifest.json', 'style.json')
 

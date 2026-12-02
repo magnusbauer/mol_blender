@@ -18,8 +18,8 @@ from .animation import CONTROLS, resolve as resolve_animation
 from .presets import DEFAULT_PRESET, PRESET_STYLE_FILENAMES, preset_id, required_capabilities
 
 OPTION_KEYS = frozenset({"preset", "style_doc", "overrides", "rough", "raw_view", "color_follow", "save_blend",
-                        "width", "height", "samples", "transparent_background", "preserve_view", "keep_temp", *CONTROLS})
-_FLAGS = ("rough", "raw_view", "color_follow", "save_blend", "transparent_background", "preserve_view", "keep_temp")
+                        "width", "height", "samples", "transparent_background", "preserve_view", "keep_temp", "vector", *CONTROLS})
+_FLAGS = ("rough", "raw_view", "color_follow", "save_blend", "transparent_background", "preserve_view", "keep_temp", "vector")
 
 
 @dataclass(frozen=True)
@@ -85,6 +85,7 @@ def resolve_options(options: dict, payload: dict, *, timeout: int = 600,
     """
     _check_options(options)
     options = copy.deepcopy(options)
+    vector = bool(options.get("vector"))
     custom = "style_doc" in options
     if custom:
         identifier, style, source, policy = "", options["style_doc"], {"kind": "full_json"}, "authored"
@@ -140,13 +141,17 @@ def resolve_options(options: dict, payload: dict, *, timeout: int = 600,
     if "color_follow" in options:
         style = core._apply_color_follow_override(style, options["color_follow"])
     resolve_animation(options, style["output"])
+    if vector and (style["output"].get("animation") or {}).get("mode") not in (None, "none"):
+        raise ValueError("Vector output is a single still frame and cannot be combined with animation")
     if options.get("rough"):
         style = core._apply_rough_style_overrides(style)
     # Transport controls destinations; a style can never choose staging paths.
-    style["output"].update(filename="render.png", format="PNG", blend_filename="render.blend")
+    style["output"].update(filename="render.svg" if vector else "render.png",
+                           format="SVG" if vector else "PNG", blend_filename="render.blend")
     style = core.resolve_style_document(style)
     return {
-        "preset": identifier, "style_doc": style, "output_name": "render.png", "job_timeout_seconds": timeout,
+        "preset": identifier, "style_doc": style,
+        "output_name": "render.svg" if vector else "render.png", "job_timeout_seconds": timeout,
         "keep_temp": options.get("keep_temp", False), "save_blend": style["output"]["save_blend"],
         # Already consumed into JSON. Render adapters must not
         # apply rough twice or re-enable options after resolution.

@@ -34,7 +34,8 @@ def _ensure_png_suffix(name: str) -> str:
     value = str(name or "").strip()
     if not value:
         return "render.png"
-    if value.lower().endswith(".png"):
+    lowered = value.lower()
+    if lowered.endswith((".png", ".svg", ".svgz")):
         return value
     return f"{value}.png"
 

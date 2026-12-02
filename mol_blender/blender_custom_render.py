@@ -844,7 +844,9 @@ def _configure_renderer(scene: bpy.types.Scene, style_doc: dict[str, Any]) -> No
     scene.render.resolution_x = int(output["width"])
     scene.render.resolution_y = int(output["height"])
     scene.render.resolution_percentage = 100
-    scene.render.image_settings.file_format = str(output.get("format", "PNG")).upper()
+    from mol_blender.vector_export import is_vector_format as _is_vector_format
+    _vector_output = _is_vector_format(style_doc)
+    scene.render.image_settings.file_format = "PNG" if _vector_output else str(output.get("format", "PNG")).upper()
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.image_settings.color_depth = "8"
     scene.render.film_transparent = bool(renderer["transparent_background"])
@@ -4407,7 +4409,14 @@ def _render(args: argparse.Namespace) -> None:
     geometry_ready = time.monotonic()
     record_stage(getattr(args, 'run_manifest', None), 'rendering')
     raw_view = bool(isinstance(output_cfg, dict) and output_cfg.get("raw_view", False))
-    if raw_view:
+    from mol_blender.vector_export import is_vector_format as _vector_format_check
+    if _vector_format_check(style_doc):
+        from mol_blender.vector_export import write_vector_scene
+        triangles = write_vector_scene(
+            scene, camera, bpy.context.evaluated_depsgraph_get(), output_png,
+            width=scene.render.resolution_x, height=scene.render.resolution_y)
+        print(f"Custom vector export: {triangles} triangles -> {output_png}")
+    elif raw_view:
         _render_raw_view(scene)
     else:
         bpy.ops.render.render(animation=False, write_still=True)

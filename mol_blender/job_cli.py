@@ -12,7 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-RENDER_FLAGS = ('rough', 'save-blend', 'transparent', 'preserve-view', 'color-follow', 'gif')
+RENDER_FLAGS = ('rough', 'save-blend', 'transparent', 'preserve-view', 'color-follow', 'gif', 'vector')
 RENDER_VALUES = ('width', 'height', 'samples', 'animation', 'duration', 'fps', 'rock_angle')
 
 
@@ -41,7 +41,7 @@ def render_options(args) -> dict:
         options['style_doc'] = read_json(args.style_json)
     if args.overrides_json:
         options['overrides'] = read_json(args.overrides_json)
-    for key in (*RENDER_VALUES, 'rough', 'save_blend', 'preserve_view', 'color_follow', 'gif'):
+    for key in (*RENDER_VALUES, 'rough', 'save_blend', 'preserve_view', 'color_follow', 'gif', 'vector'):
         if getattr(args, key) is not None:
             options[key] = getattr(args, key)
     if args.transparent is not None:

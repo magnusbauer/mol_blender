@@ -275,7 +275,9 @@ def _run(config_path: Path) -> None:
         worker = RemoteBlender(cfg['warm_worker'])
     result = _process_render_request(request_id=root.name, request_doc={"payload": payload, **resolved},
                                     state=RenderState(worker, cfg["timeout"]))
-    (output / "render.png").write_bytes(base64.b64decode(result.pop("png_base64")))
+    from mol_blender.animation import required_names as _artifact_names
+    _primary_artifact = _artifact_names(resolved['style_doc'])[0]
+    (output / _primary_artifact).write_bytes(base64.b64decode(result.pop("png_base64")))
     if "blend_base64" in result:
         (output / "render.blend").write_bytes(base64.b64decode(result.pop("blend_base64")))
     for key, name in [('mp4_base64', 'render.mp4'), ('gif_base64', 'render.gif'), ('frames_base64', 'frames.zip')]:
@@ -287,7 +289,7 @@ def _run(config_path: Path) -> None:
             raise RuntimeError('Render artifact missing: ' + name)
     (output / "manifest.json").write_text(json.dumps(result["manifest"], indent=2))
     identity.update(blender=result["manifest"]["development_source"], worker=result["worker"],
-                    png_sha256=digest_file(output / "render.png"), status="completed", output=str(output))
+                    png_sha256=digest_file(output / _primary_artifact), status="completed", output=str(output))
     (output / "preview.json").write_text(json.dumps(identity, indent=2))
 
 

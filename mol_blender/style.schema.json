@@ -35,7 +35,9 @@
             "PNG",
             "JPEG",
             "TIFF",
-            "OPEN_EXR"
+            "OPEN_EXR",
+            "SVG",
+            "SVGZ"
           ]
         },
         "width": {
